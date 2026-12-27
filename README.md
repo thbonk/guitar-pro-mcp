@@ -11,10 +11,24 @@ Examples of what you can ask for:
 
 ## Installation
 
+### Download
+
+The [releases](https://github.com/thbonk/guitar-pro-mcp/releases) contain programs for macOS (Apple Silicon) and Windows (64-bit). Unpack the archive and put the program into a folder of your choice.
+
+The programs are not signed, so the system may block the first start. On macOS, remove the block with:
+
+```sh
+xattr -d com.apple.quarantine guitar-pro-mcp
+```
+
+On Windows, choose "More info" and then "Run anyway".
+
+### Build it yourself
+
 You need Rust 1.89 or later and Git.
 
 ```sh
-git clone <address of this repository>
+git clone https://github.com/thbonk/guitar-pro-mcp.git
 cd guitar-pro-mcp
 cargo install --path .
 ```
@@ -145,6 +159,12 @@ GUITAR_PRO_MCP_CORPUS=/path/to/songs cargo test --release --test tools corpus
 ```
 
 The `test` folder of the [`guitarpro` repository](https://github.com/slundi/guitarpro) is a good choice.
+
+### Releases
+
+Every update of a pull request and every merge into `main` is checked and built for macOS and Windows.
+
+To publish a release, open **Actions → Release → Run workflow** on GitHub and enter the version number, such as `1.2.0`. The workflow tests and builds the programs, creates the tag `v1.2.0` and publishes the release. The version number is set in the commit of the tag; `Cargo.toml` on `main` stays as it is.
 
 ## Licence
 

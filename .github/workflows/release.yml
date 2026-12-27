@@ -1,0 +1,147 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version number of the new release, such as 1.2.0 or 1.2.0-rc.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+  # Scripts read the input from the environment, so that it cannot inject commands.
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Only release from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases are made from main, not from $GITHUB_REF_NAME."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the version number
+        run: .github/scripts/set-version.sh --check "$VERSION"
+      - name: Check that the version is new
+        run: |
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]]; then
+            echo "::error::The tag v$VERSION exists already."
+            exit 1
+          fi
+
+  build:
+    name: Build for ${{ matrix.name }}
+    needs: check
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - name: macOS (Apple Silicon)
+            runner: macos-latest
+            target: aarch64-apple-darwin
+            program: guitar-pro-mcp
+            archive: tar.gz
+            rustflags: ""
+          - name: Windows
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            program: guitar-pro-mcp.exe
+            archive: zip
+            # Without this, the program needs the Visual C++ runtime to be installed.
+            rustflags: -C target-feature=+crt-static
+    env:
+      TARGET: ${{ matrix.target }}
+      PROGRAM: ${{ matrix.program }}
+      ARCHIVE: ${{ matrix.archive }}
+      RUSTFLAGS: ${{ matrix.rustflags }}
+    steps:
+      # Releases are built without a cache, so that nothing from other runs gets into them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --target "$TARGET"
+          rustup default stable
+      - name: Set the version
+        run: .github/scripts/set-version.sh "$VERSION"
+      - name: Test
+        run: cargo test --locked --target "$TARGET"
+      - name: Build
+        run: cargo build --locked --release --target "$TARGET"
+      - name: Check that the program starts
+        run: |
+          shown="$("target/$TARGET/release/$PROGRAM" --version 2>&1 | tr -d '\r')"
+          echo "$shown"
+          [[ "$shown" == "guitar-pro-mcp $VERSION" ]]
+      - name: Pack
+        run: |
+          folder="guitar-pro-mcp-$VERSION-$TARGET"
+          mkdir -p "dist/$folder"
+          cp "target/$TARGET/release/$PROGRAM" README.md LICENSE "dist/$folder"
+          cd dist
+          if [[ "$ARCHIVE" == zip ]]; then
+            7z a "$folder.zip" "$folder"
+          else
+            tar -czf "$folder.tar.gz" "$folder"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*.${{ matrix.archive }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Compute the checksums
+        working-directory: dist
+        run: sha256sum guitar-pro-mcp-* | tee SHA256SUMS
+      # The tag gets a commit of its own with the new version. main stays as it is, so this also
+      # works if main is protected.
+      - name: Create the tag
+        run: |
+          .github/scripts/set-version.sh "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml Cargo.lock
+          git diff --cached --quiet || git commit -m "chore: release $VERSION"
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          options=(--verify-tag --generate-notes --title "guitar-pro-mcp $VERSION")
+          if [[ "$VERSION" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "v$VERSION" dist/* "${options[@]}"
