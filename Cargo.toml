@@ -1,6 +1,6 @@
 [package]
 name = "guitar-pro-mcp"
-version = "0.1.0"
+version = "2026.12.0"
 edition = "2024"
 rust-version = "1.89"
 description = "MCP server that reads, creates, edits, analyses and converts Guitar Pro files"
