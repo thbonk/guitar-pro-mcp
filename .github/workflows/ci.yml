@@ -46,8 +46,9 @@ jobs:
       matrix:
         include:
           - name: macOS (Apple Silicon)
-            # The variable MACOS_RUNNER can name a self-hosted runner. Pull requests from forks never
-            # use it, because their code is not trusted.
+            # The variable MACOS_RUNNER can name a self-hosted runner. Pull requests from forks do not
+            # use it by default. This is no protection, because a fork can change this file: the
+            # repository must require approval for the workflows of all external contributors.
             runner: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && vars.MACOS_RUNNER || 'macos-latest' }}
           - name: Windows
             runner: windows-latest

@@ -168,7 +168,9 @@ To publish a release, open **Actions → Release → Run workflow** on GitHub an
 
 ### Runner for macOS
 
-The macOS jobs run on GitHub's machines. To use a self-hosted runner instead, set the repository variable `MACOS_RUNNER` to its label. Without the variable, GitHub's machines are used again. Pull requests from forks always use GitHub's machines.
+The macOS jobs run on GitHub's machines. To use a self-hosted runner instead, set the repository variable `MACOS_RUNNER` to its label. Without the variable, GitHub's machines are used again. Pull requests from forks use GitHub's machines.
+
+A fork can change the workflow and request the self-hosted runner. Therefore, the repository must require approval for all external contributors (**Settings → Actions → General**). Check all changes of a fork before approving its run.
 
 ## Licence
 
