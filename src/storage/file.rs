@@ -157,13 +157,14 @@ mod tests {
     fn refuses_a_file_above_the_limit() {
         let folder = tempfile::tempdir().unwrap();
         let path = target(&folder, "big.gp5");
-        // Sparse: takes no space on disk, and loading it would take far longer than the check.
+        // Windows reserves the space on disk, so the file cannot be much larger. The error has the
+        // full size only if the file was not loaded.
         std::fs::File::create(path.absolute())
             .unwrap()
-            .set_len(3 << 40)
+            .set_len(1 << 30)
             .unwrap();
         let error = read(&path, MAX_FILE_BYTES).unwrap_err().to_string();
-        assert_eq!(error, "big.gp5 has 3145728 MB, but the limit is 64 MB");
+        assert_eq!(error, "big.gp5 has 1024 MB, but the limit is 64 MB");
     }
 
     #[test]
