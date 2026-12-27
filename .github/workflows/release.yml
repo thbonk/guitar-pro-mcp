@@ -55,7 +55,8 @@ jobs:
       matrix:
         include:
           - name: macOS (Apple Silicon)
-            runner: macos-latest
+            # The variable MACOS_RUNNER can name a self-hosted runner.
+            runner: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
             target: aarch64-apple-darwin
             program: guitar-pro-mcp
             archive: tar.gz

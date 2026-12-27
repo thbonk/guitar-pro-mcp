@@ -46,7 +46,9 @@ jobs:
       matrix:
         include:
           - name: macOS (Apple Silicon)
-            runner: macos-latest
+            # The variable MACOS_RUNNER can name a self-hosted runner. Pull requests from forks never
+            # use it, because their code is not trusted.
+            runner: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && vars.MACOS_RUNNER || 'macos-latest' }}
           - name: Windows
             runner: windows-latest
     steps:
@@ -55,6 +57,8 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable
+      # On a self-hosted runner, this would delete programs from the cargo folder of its user.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: runner.environment == 'github-hosted'
       - run: cargo build --locked --all-features
       - run: cargo test --locked --all-features --no-fail-fast

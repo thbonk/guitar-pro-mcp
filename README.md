@@ -166,6 +166,10 @@ Every update of a pull request and every merge into `main` is checked and built 
 
 To publish a release, open **Actions → Release → Run workflow** on GitHub and enter the version number, such as `1.2.0`. The workflow tests and builds the programs, creates the tag `v1.2.0` and publishes the release. The version number is set in the commit of the tag; `Cargo.toml` on `main` stays as it is.
 
+### Runner for macOS
+
+The macOS jobs run on GitHub's machines. To use a self-hosted runner instead, set the repository variable `MACOS_RUNNER` to its label. Without the variable, GitHub's machines are used again. Pull requests from forks always use GitHub's machines.
+
 ## Licence
 
 [Apache License 2.0](LICENSE)
