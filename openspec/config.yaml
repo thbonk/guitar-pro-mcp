@@ -1,0 +1,17 @@
+schema: spec-driven
+
+# Project context (optional)
+context: |
+  Tech stack: Rust, MCP, Guitar Pro
+  We use conventional commits
+  Domain: MCP server to work with Guitar Pro files
+
+# Per-artifact rules (optional)
+rules:
+  design:
+    - Stick to the development guidelines available in the files docs/dev/development-guidelines.md
+  proposal:
+    - Keep proposals under 500 words
+    - Always include a "Non-goals" section
+  tasks:
+    - Break tasks into chunks of max 10 minutes

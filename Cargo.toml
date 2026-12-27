@@ -1,0 +1,43 @@
+[package]
+name = "guitar-pro-mcp"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "MCP server that reads, creates, edits, analyses and converts Guitar Pro files"
+license = "Apache-2.0"
+readme = "README.md"
+# crates.io does not allow the git dependency on guitarpro.
+publish = false
+
+[dependencies]
+# The release on crates.io (0.6.3) lacks the modules `edit`, `io::any`, `analysis::bars` and
+# `analysis::positions`. The default features only add ZIP codecs that no song file uses.
+guitarpro = { git = "https://github.com/slundi/guitarpro", rev = "3cfe6c231a30bf2bc2209307be139dc3c57b2081", default-features = false }
+# Same major versions as guitarpro uses.
+quick-xml = { version = "0.42", features = ["serialize"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+rmcp = { version = "3.17", features = ["transport-io"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_path_to_error = "0.1"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
+
+[dev-dependencies]
+rmcp = { version = "3.17", features = ["client"] }
+tokio = { version = "1", features = ["macros", "io-util", "time"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "deny"
+expect_used = "deny"
+panic = "deny"
+print_stdout = "deny"
+unwrap_used = "deny"
