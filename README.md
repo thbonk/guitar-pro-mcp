@@ -164,7 +164,13 @@ The `test` folder of the [`guitarpro` repository](https://github.com/slundi/guit
 
 Every update of a pull request and every merge into `main` is checked and built for macOS and Windows.
 
-To publish a release, open **Actions → Release → Run workflow** on GitHub and enter the version number, such as `1.2.0`. The workflow tests and builds the programs, creates the tag `v1.2.0` and publishes the release. The version number is set in the commit of the tag; `Cargo.toml` on `main` stays as it is.
+To publish a release, open **Actions → Release → Run workflow** on GitHub and enter the version number, such as `0.1.0`. The workflow then
+
+1. creates the branch `rel-0.1.0` from `main` and sets the version number in its `Cargo.toml` and `Cargo.lock`,
+2. tests and builds the programs for macOS (Apple Silicon) and Windows from this branch,
+3. publishes the release with the tag `v0.1.0`.
+
+`main` stays as it is. If a build fails, nothing is published, but the branch remains. Re-run the failed jobs, or delete the branch before you start the release again.
 
 ### Runner for macOS
 
